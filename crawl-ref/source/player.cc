@@ -3028,7 +3028,8 @@ bool will_gain_life(int lev)
     if (lev < you.attribute[ATTR_LIFE_GAINED] - 2)
         return false;
 
-    return you.lives - 1 + you.deaths < (lev - 1) / 3;
+    // Paid continues don't consume any future Felid lives.
+    return you.lives - 1 + you.deaths - you.onward_continues() < (lev - 1) / 3;
 }
 
 static bool _felid_extra_life()
@@ -9897,6 +9898,25 @@ bool player::did_reprisal(reprisal_type rtype, mid_t target_mid)
 void player::did_trigger(player_trigger_type trigger)
 {
     triggers_done[trigger]++;
+}
+
+int player::onward_continues() const
+{
+    return props.exists(ONWARD_CONTINUES_KEY)
+           ? props[ONWARD_CONTINUES_KEY].get_int() : 0;
+}
+
+int player::onward_points_spent() const
+{
+    return props.exists(ONWARD_POINTS_SPENT_KEY)
+           ? props[ONWARD_POINTS_SPENT_KEY].get_int() : 0;
+}
+
+void player::continue_onward(int cost)
+{
+    props[ONWARD_CONTINUES_KEY].get_int()++;
+    props[ONWARD_POINTS_SPENT_KEY].get_int() += cost;
+    props[ONWARD_REVIVAL_KEY] = true;
 }
 
 int five_virtues_sh_score()
