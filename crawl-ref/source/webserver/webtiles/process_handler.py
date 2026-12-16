@@ -134,10 +134,12 @@ class CrawlProcessHandlerBase(object):
 
         self.end_callback = None
         self._receivers = set()
+        self._fresh_watchers = set()
         self.last_activity_time = time.time()
         self.idle_checker = PeriodicCallback(self.check_idle, 10000)
         self.idle_checker.start()
         self._was_idle = False
+        self._watcher_update_pending = False
         self.last_watcher_join = 0
         self.receiving_direct_milestones = False
 
@@ -178,8 +180,9 @@ class CrawlProcessHandlerBase(object):
                 update_all_lobbys(self)
 
     def flush_messages_to_all(self):
+        batches = {} if len(self._receivers) > 1 else None
         for receiver in self._receivers:
-            receiver.flush_messages()
+            receiver.flush_messages(batches)
 
     def _is_full_map_msg(self, msg):
         # heuristic: map bundles can be very large (100k+), so we don't want to
@@ -200,21 +203,24 @@ class CrawlProcessHandlerBase(object):
         # a new control message instead...
         # TODO: if multiple spectators join at the same time, it's probably
         # possible for this heuristic to fail and send a full map to everyone
+        receivers = self._receivers
         if self._fresh_watchers and self._is_full_map_msg(msg):
             if self._is_spectator_only(msg):
-                for w in self._fresh_watchers:
-                    w.append_message(msg, send)
-            else:
-                for receiver in self._receivers:
-                    receiver.append_message(msg, send)
+                receivers = self._fresh_watchers
             self._fresh_watchers = set()
-            return
-        for receiver in self._receivers:
-            receiver.append_message(msg, send)
+
+        batches = {} if send and len(receivers) > 1 else None
+        for receiver in receivers:
+            receiver.append_message(msg, send=False)
+            if send:
+                receiver.flush_messages(batches)
 
     def send_to_all(self, msg, **data): # type: (str, Any) -> None
+        data["msg"] = msg
+        encoded = json_encode(data)
         for receiver in self._receivers:
-            receiver.send_message(msg, **data)
+            receiver.append_message(encoded, send=False)
+        self.flush_messages_to_all()
 
     def chat_help_message(self, source, command, desc):
         if len(command) == 0:
@@ -539,6 +545,16 @@ class CrawlProcessHandlerBase(object):
         return [w for w in self._receivers if not w.username]
 
     def update_watcher_description(self):
+        if not self._watcher_update_pending:
+            self._watcher_update_pending = True
+            IOLoop.current().add_callback(self._broadcast_watcher_description)
+
+    def _broadcast_watcher_description(self):
+        self._watcher_update_pending = False
+        if config.get('dgl_mode'):
+            update_all_lobbys(self)
+        if not self._receivers:
+            return
         player_url_template = config.get('player_url')
 
         def wrap_name(watcher, is_player=False):
@@ -570,9 +586,6 @@ class CrawlProcessHandlerBase(object):
                          count = self.watcher_count(),
                          names = s)
 
-        if config.get('dgl_mode'):
-            update_all_lobbys(self)
-
     def add_watcher(self, watcher):
         self.last_watcher_join = time.time()
         if self.client_path:
@@ -587,6 +600,7 @@ class CrawlProcessHandlerBase(object):
         # don't crash in that case
         if watcher in self._receivers:
             self._receivers.remove(watcher)
+            self._fresh_watchers.discard(watcher)
             self.update_watcher_description()
 
     def watcher_count(self):
@@ -762,7 +776,7 @@ class CrawlProcessHandler(CrawlProcessHandlerBase):
         self._purging_timer = None
         self._process_hup_timeout = None
 
-        self._fresh_watchers = set()
+        self._spectator_refresh_pending = False
 
     def start(self):
         self._purge_locks_and_start(True)
@@ -1060,7 +1074,22 @@ class CrawlProcessHandler(CrawlProcessHandlerBase):
 
         if self.conn and self.conn.open:
             self._fresh_watchers.add(watcher)
-            self.conn.send_message('{"msg":"spectator_joined"}')
+            # Crawl sends a full game snapshot for each of these requests.
+            if not self._spectator_refresh_pending:
+                self._spectator_refresh_pending = True
+                IOLoop.current().add_callback(self._request_spectator_refresh)
+
+    def _request_spectator_refresh(self):
+        if self.conn and self.conn.open and self._receivers:
+            try:
+                self.conn.send_message('{"msg":"spectator_joined"}')
+            except OSError as error:
+                if error.errno not in (errno.EAGAIN, errno.ENOBUFS):
+                    self._spectator_refresh_pending = False
+                    raise
+                IOLoop.current().call_later(0.05, self._request_spectator_refresh)
+                return
+        self._spectator_refresh_pending = False
 
     def handle_input(self, msg): # type: (str) -> None
         obj = json_decode(msg)

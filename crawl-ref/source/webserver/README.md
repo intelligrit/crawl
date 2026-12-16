@@ -175,6 +175,36 @@ the options are commented or should be self-evident. Suggestions:
   script in `util/webtiles-init-player.sh`, but you will probably want to
   customise it. `dgamelaunch-config` provides such a script.
 
+### Connection capacity
+
+One WebTiles process accepts up to 20,000 WebSocket clients by default.
+Set `max_connections` in the server configuration to choose a different limit.
+Lobby visitors and spectators each use a socket. Each simultaneous player
+also needs a Crawl process, a pseudo-terminal, game sockets, and memory for
+the running game. Size the service's open-file limit above its connection
+limit, with headroom for these descriptors. Size process, PTY, memory, and CPU
+limits using the expected number of simultaneous games. Lobby state and game
+ownership live in one WebTiles process.
+
+WebTiles disconnects a slow client when a write would exceed its socket's
+pending write limit (8 MiB by default). The limit includes the current frame.
+Set `max_websocket_write_buffer` in bytes to accommodate larger game or lobby
+snapshots.
+
+This example measures 10,000 clients on a local test server. Run it from the
+webserver directory with its Python environment active.
+
+```sh
+python contrib/lobby_load.py --port 8080 --connections 10000 --batch-size 128
+```
+
+The driver keeps all clients connected, exercises both compression modes and
+reports request/reply latency in batches. Both processes need enough file
+descriptors. If the driver's ephemeral port range is too small, configure a
+second listener on IPv6 loopback in the same server's `bind_pairs` and pass its
+port with `--ipv6-port`. This workload measures the lobby. Measure live games
+and spectator traffic separately for the intended deployment.
+
 ## Contributing
 
 For Python developers, several utilities are available:

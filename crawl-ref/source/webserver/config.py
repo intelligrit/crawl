@@ -253,7 +253,10 @@ dgl_status_file = "./rcs/status"
 
 # recording_term_size = (80, 24)
 
-# max_connections = 100
+# Maximum simultaneous WebSocket clients, including players and spectators.
+# max_connections = 20000
+# Maximum outstanding wire bytes per client before disconnecting a slow reader.
+# max_websocket_write_buffer = 8 * 1024 * 1024
 
 # Script to initialize a user, e.g. make sure the paths
 # and the rc file exist. This is not done by the server

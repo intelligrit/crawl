@@ -38,8 +38,24 @@ def shutdown():
     for socket in list(sockets):
         socket.shutdown()
 
+_status_scheduled = False
+_status_dirty = False
+
 def update_global_status():
-    IOLoop.current().add_callback(write_dgl_status_file)
+    global _status_scheduled, _status_dirty
+    _status_dirty = True
+    if not _status_scheduled:
+        _status_scheduled = True
+        IOLoop.current().add_callback(_flush_status_updates)
+
+async def _flush_status_updates():
+    global _status_scheduled, _status_dirty
+    try:
+        while _status_dirty:
+            _status_dirty = False
+            await write_dgl_status_file()
+    finally:
+        _status_scheduled = False
 
 # lobbies that need updating
 game_lobby_cache = set() # type: Set[CrawlProcessHandlerBase]
@@ -92,26 +108,26 @@ def describe_sockets(names=False):
 
 def do_lobby_updates():
     global game_lobby_cache
-    lobby_sockets = [s for s in list(sockets) if s.is_in_lobby()]
-    games_to_update = list(game_lobby_cache)
+    public_entries = []
+    admin_entries = []
+    for game in game_lobby_cache:
+        if game.process:
+            entry = json_encode(dict(game.lobby_entry(), msg="lobby_entry"))
+            admin_entries.append(entry)
+            if not game.account_restricted():
+                public_entries.append(entry)
     game_lobby_cache.clear()
-    for game in games_to_update:
-        if not game.process:
-            # handled immediately in `remove_in_lobbys`, ignore here
-            continue
-        admin_only = game.account_restricted()
 
-        game_entry = game.lobby_entry()
-        # Queue up the collected lobby changes in each socket. This loop is
-        # synchronous.
-        for socket in lobby_sockets:
-            if admin_only and not socket.is_admin():
-                continue
-            socket.queue_message("lobby_entry", **game_entry)
-
-    # ...and finally, flush all the updates. This loop may be asynchronous.
-    for socket in lobby_sockets:
-        socket.flush_messages()
+    public_updates = ",".join(public_entries)
+    admin_updates = ",".join(admin_entries)
+    batches = {}
+    for socket in sockets:
+        if socket.is_in_lobby():
+            updates = admin_updates if socket.is_admin() else public_updates
+            if updates:
+                socket.append_message(updates, send=False)
+            # A quiet tick still flushes pending per-user HTML.
+            socket.flush_messages(batches)
 
 def do_periodic_lobby_updates():
     # TODO: in the Future, refactor as a simple async loop
@@ -145,12 +161,14 @@ def remove_in_lobbys(game):
     global game_lobby_cache
     if game in game_lobby_cache:
         game_lobby_cache.remove(game)
-    for socket in list(sockets):
+    removal = json_encode(dict(msg="lobby_remove", id=game.id,
+                               reason=game.exit_reason, message=game.exit_message,
+                               dump=game.exit_dump_url))
+    batches = {}
+    for socket in sockets:
         if socket.is_in_lobby():
-            socket.send_message("lobby_remove", id=game.id,
-                                reason=game.exit_reason,
-                                message=game.exit_message,
-                                dump=game.exit_dump_url)
+            socket.append_message(removal, send=False)
+            socket.flush_messages(batches)
 
 def global_announce(text):
     for socket in list(sockets):
@@ -184,9 +202,8 @@ def write_dgl_status_file():
         logging.warning("Could not write dgl status file: %s", e)
 
 
-@tornado.gen.coroutine
 def status_file_timeout():
-    yield write_dgl_status_file()
+    update_global_status()
     IOLoop.current().add_timeout(time.time() + config.get('status_file_update_rate'),
                                  status_file_timeout)
 
@@ -279,9 +296,10 @@ def admin_only(f):
     return wrapper
 
 
-# XX add defaults when we can be sure the python version supports it
-MessageBundle = collections.namedtuple('MessageBundle', ["binmsg", "compressed"])
-MessageBundle.__bool__ = lambda self: bool(self.binmsg)
+def deflate_frame(compressor, data):
+    # The browser appends the four-byte sync marker before inflating.
+    return (compressor.compress(data) + compressor.flush(zlib.Z_SYNC_FLUSH))[:-4]
+
 
 class CrawlWebSocket(tornado.websocket.WebSocketHandler):
     def __init__(self, app, req, **kwargs):
@@ -304,9 +322,7 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
         current_id += 1
 
         self.deflate = True
-        self._compressobj = zlib.compressobj(zlib.Z_DEFAULT_COMPRESSION,
-                                             zlib.DEFLATED,
-                                             -zlib.MAX_WBITS)
+        self._compressobj = None
         self.total_message_bytes = 0
         self.compressed_bytes_sent = 0
         self.uncompressed_bytes_sent = 0
@@ -423,23 +439,23 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                          self.request.remote_ip,
                          self.ws_connection.stream.socket.fileno(),
                          compression)
+        self.ws_connection.stream.max_write_buffer_size = config.get('max_websocket_write_buffer')
+        if len(sockets) >= config.get('max_connections'):
+            self.send_message("close", reason="The maximum number of connections has been reached.")
+            self.close()
+            return
+        if shutting_down:
+            self.close()
+            return
+
         sockets.add(self)
-
         self.reset_idle_timeouts()
-
-        if config.get('max_connections') < len(sockets):
-            self.append_message("connection_closed('The maximum number of "
-                              + "connections has been reached, sorry :(');")
-            self.close()
-        elif shutting_down:
-            self.close()
+        if config.get('dgl_mode'):
+            if config.get('autologin'):
+                self.do_login(config.get('autologin'))
+            self.send_lobby()
         else:
-            if config.get('dgl_mode'):
-                if config.get('autologin'):
-                    self.do_login(config.get('autologin'))
-                self.send_lobby()
-            else:
-                self.start_crawl(None)
+            self.start_crawl(None)
 
     def check_origin(self, origin):
         return True
@@ -1354,110 +1370,70 @@ class CrawlWebSocket(tornado.websocket.WebSocketHandler):
                                     exc_info=True)
             self.failed_on_messages += 1
 
-    def _encode_for_send(self, msg, deflate):
+    def _after_write(self, future):
         try:
-            binmsg = utf8(msg)
-            if deflate:
-                # Compress like in deflate-frame extension:
-                # Apply deflate, flush, then remove the 00 00 FF FF
-                # at the end
-                # note: a compressed stream is stateful, you can't use this
-                # compressobj for other sockets
-                compressed = self._compressobj.compress(binmsg)
-                compressed += self._compressobj.flush(zlib.Z_SYNC_FLUSH)
-                compressed = compressed[:-4]
-                return MessageBundle(binmsg, compressed)
-            else:
-                return MessageBundle(binmsg, None)
-        except:
-            # might happen with weird utf-8 stuff...can this be handled more
-            # precisely?
-            self.logger.warning("Exception trying to encode message.", exc_info = True)
-            return MessageBundle(None, None)
+            future.result()
+            return
+        except (tornado.websocket.WebSocketClosedError, tornado.iostream.StreamClosedError):
+            pass
+        except Exception:
+            self.logger.exception("Exception during async write_message")
+        self.failed_messages += 1
+        if self.ws_connection:
+            self.ws_connection._abort()
 
-
-    # send a single message batch, encoding and compressing it if necessary
-    def _send_raw_message(self, msg):
-        if self.client_closed or not msg:
+    def flush_messages(self, batches=None):
+        if self.client_closed or not self.message_queue:
             return False
 
-        bundle = self._encode_for_send(msg, self.deflate)
-        if not bundle:
-            self.failed_messages += 1
-            return False
-
+        queue = self.message_queue
+        self.message_queue = []
+        # A broadcast cache lives for one synchronous fan-out. Include the
+        # entire queue: a recipient may also have private messages pending.
+        key = (self.deflate, tuple(queue)) if batches is not None else None
+        frame = batches.get(key) if batches is not None else None
         try:
-            self.total_message_bytes += len(bundle.binmsg)
+            # Shared frames must be decodable after any recipient's previous
+            # frame. The next private frame must also start a fresh dictionary.
+            private_stream = batches is None and not self.is_in_lobby()
+            if not private_stream:
+                self._compressobj = None
+
+            if frame is None:
+                data = utf8('{"msgs":[' + ",".join(queue) + ']}')
+                payload = data
+                if self.deflate:
+                    compressor = self._compressobj or zlib.compressobj(wbits=-zlib.MAX_WBITS)
+                    if private_stream:
+                        self._compressobj = compressor
+                    payload = deflate_frame(compressor, data)
+                frame = (payload, len(data))
+                if batches is not None:
+                    # A burst of different private prefixes must not retain a
+                    # copy of a large map or lobby for every recipient.
+                    if len(batches) >= 8:
+                        batches.clear()
+                    batches[key] = frame
+
+            payload, raw_size = frame
+            future = self.write_message(payload, binary=self.deflate)
+            self.total_message_bytes += raw_size
             if self.deflate:
-                self.compressed_bytes_sent += len(bundle.compressed)
-                f = self.write_message(bundle.compressed, binary=True)
+                self.compressed_bytes_sent += len(payload)
             else:
-                self.uncompressed_bytes_sent += len(bundle.binmsg)
-                f = self.write_message(bundle.binmsg)
-
-            import traceback
-            cur_stack = traceback.format_stack()
-
-            # handle any exceptions lingering in the Future
-            # TODO: this whole call chain should be converted to use coroutines
-            def after_write_callback(f):
-                try:
-                    f.result()
-                except tornado.websocket.StreamClosedError as e:
-                    # not supposed to be raised here in current versions of
-                    # tornado, but in some older versions it is.
-                    if self.failed_messages == 0:
-                        self.logger.warning("Connection closed during async write_message")
-                    self.failed_messages += 1
-                    if self.ws_connection is not None:
-                        self.ws_connection._abort()
-                except tornado.websocket.WebSocketClosedError as e:
-                    if self.failed_messages == 0:
-                        self.logger.warning("Connection closed during async write_message")
-                    self.failed_messages += 1
-                    if self.ws_connection is not None:
-                        self.ws_connection._abort()
-                except Exception as e:
-                    self.logger.warning("Exception during async write_message, stack at call:")
-                    self.logger.warning("".join(cur_stack))
-                    self.logger.warning(e, exc_info=True)
-                    self.failed_messages += 1
-                    if self.ws_connection is not None:
-                        self.ws_connection._abort()
-
-            # extreme back-compat try-except block, `f` should be None in
-            # ancient tornado versions
-            try:
-                f.add_done_callback(after_write_callback)
-            except:
-                pass
-            # true means that something was queued up to send, but it may be
-            # async
+                self.uncompressed_bytes_sent += len(payload)
+            future.add_done_callback(self._after_write)
             return True
-        except tornado.websocket.WebSocketClosedError as e:
-            if self.failed_messages == 0:
-                self.logger.warning("Connection closed during write_message")
-            self.failed_messages += 1
-            if self.ws_connection is not None:
-                self.ws_connection._abort()
-        except:
-            self.logger.warning("Exception trying to send message.", exc_info = True)
-            self.failed_messages += 1
-            if self.ws_connection is not None:
-                self.ws_connection._abort()
-            return False
-
-    # send anything in the per-socket queue
-    def flush_messages(self):
-        # type: () -> bool
-        if self.client_closed or len(self.message_queue) == 0:
-            return False
-
-        batch = ("{\"msgs\":["
-            + ",".join(self.message_queue)
-            + "]}")
-        self.message_queue = [] # always empty the queue
-        return self._send_raw_message(batch)
+        except tornado.iostream.StreamBufferFullError:
+            self.logger.warning("Closing slow WebSocket after write buffer filled")
+        except tornado.websocket.WebSocketClosedError:
+            pass
+        except Exception:
+            self.logger.exception("Exception sending WebSocket message")
+        self.failed_messages += 1
+        if self.ws_connection:
+            self.ws_connection._abort()
+        return False
 
     # n.b. this looks a lot like superclass write_message, but has a static
     # type signature that is not compatible with it, so we do not override
