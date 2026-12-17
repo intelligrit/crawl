@@ -43,6 +43,7 @@
 #include "item-prop.h"
 #include "items.h"
 #include "libutil.h"
+#include "macro.h"
 #include "melee-attack.h"
 #include "message.h"
 #include "mgen-data.h"
@@ -1265,7 +1266,7 @@ static void _god_death_messages(kill_method_type death_type,
     }
 }
 
-static void _print_endgame_messages(scorefile_entry &se)
+static void _print_endgame_messages(scorefile_entry &se, bool announced)
 {
     const kill_method_type death_type = (kill_method_type) se.get_death_type();
     const bool non_death = death_type == KILLED_BY_QUITTING
@@ -1274,8 +1275,8 @@ static void _print_endgame_messages(scorefile_entry &se)
     if (non_death)
         return;
 
-
-    canned_msg(MSG_YOU_DIE);
+    if (!announced)
+        canned_msg(MSG_YOU_DIE);
 
     actor* killer = se.killer();
     _triumphant_mons_speech(killer);
@@ -1287,6 +1288,42 @@ static void _print_endgame_messages(scorefile_entry &se)
 
     if (crawl_state.game_is_hints())
         hints_death_screen();
+}
+
+// "You die..." and Xom's commentary, then wait for a key. Split out so the
+// Onward prompt can show the death before asking about it.
+static void _announce_death(const scorefile_entry &se)
+{
+    canned_msg(MSG_YOU_DIE);
+    xom_death_message((kill_method_type) se.get_death_type());
+    more();
+}
+
+// Return the cost accepted by the player, or zero for a final death.
+static int _offer_onward_continue(const scorefile_entry &se)
+{
+    _announce_death(se);
+    flush_input_buffer(FLUSH_FORCE_MORE);
+
+    if (!onward_can_afford_continue(se.get_score()))
+    {
+        mprf(MSGCH_WARN, "You need at least 2 points to continue.");
+        more();
+        return 0;
+    }
+    const int cost = onward_continue_cost(se.get_score());
+    const string prompt = make_stringf(
+        "Continue in the dungeon at the cost of half your points "
+        "(%d point%s)?", cost, cost == 1 ? "" : "s");
+    const bool answer = yesno(prompt.c_str(), false, 0);
+    // Keep the character alive if the connection dropped during the prompt.
+    if (!answer && !crawl_state.seen_hups)
+        return 0;
+
+    take_note(Note(NOTE_MESSAGE, 0, 0,
+                   make_stringf("Continued onward at the cost of %d point%s.",
+                                cost, cost == 1 ? "" : "s")));
+    return cost;
 }
 
 /** Hurt the player. Isn't it fun?
@@ -1582,26 +1619,31 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     take_note(Note(NOTE_DEATH, you.hp, you.hp_max,
                     se.death_description(scorefile_entry::DDV_NORMAL).c_str()),
               true);
-    if (you.lives && !non_death)
+    // Spend free lives first. With no max HP, revive() would immediately
+    // kill the player again.
+    const bool offer_onward = crawl_state.game_is_onward() && !you.lives
+                              && you.hp_max > 0 && !non_death;
+    const int cost = offer_onward ? _offer_onward_continue(se) : 0;
+    if (cost || (you.lives && !non_death))
     {
         mark_milestone("death", lowercase_first(se.long_kill_message()).c_str());
 
         you.deaths++;
-        you.lives--;
         you.pending_revival = true;
-
-        take_note(Note(NOTE_LOSE_LIFE, you.lives));
+        if (cost)
+            you.continue_onward(cost);
+        else
+        {
+            you.lives--;
+            take_note(Note(NOTE_LOSE_LIFE, you.lives));
+        }
 
         stop_delay(true);
-
-        // You wouldn't want to lose this accomplishment to a crash, would you?
-        // Especially if you manage to trigger one via lua somehow...
         if (!crawl_state.disables[DIS_SAVE_CHECKPOINTS])
             save_game(false);
 
-        canned_msg(MSG_YOU_DIE);
-        xom_death_message((kill_method_type) se.get_death_type());
-        more();
+        if (!offer_onward)
+            _announce_death(se);
 
         if (death_type != KILLED_BY_ZOT)
             _place_player_corpse(death_type == KILLED_BY_DISINT);
@@ -1610,7 +1652,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
 
     // Prevent bogus notes.
     activate_notes(false);
-    _print_endgame_messages(se);
+    _print_endgame_messages(se, offer_onward);
     end_game(se);
 }
 

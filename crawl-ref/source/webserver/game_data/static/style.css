@@ -1481,3 +1481,8 @@ div.settings-buttons button {
 #mobile_input input:focus {
     outline: none;
 }
+
+/* Arena has no player character. Keep the map and messages visible. */
+#game[data-mode="Arena"] #stats, #game[data-mode="Arena"] #action-panel {
+    visibility: hidden;
+}

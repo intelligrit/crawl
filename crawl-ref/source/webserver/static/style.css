@@ -377,6 +377,33 @@ a:hover {
     vertical-align: middle;
 }
 
+p.delveglass {
+    margin: 0.75em 0;
+    color: #c0c8d0;
+}
+
+.delveglass a, #loader_center a {
+    color: #8ad9ff;
+    font-weight: normal;
+    text-underline-offset: 0.18em;
+}
+
+.delveglass a:hover, #loader_center a:hover {
+    color: #ffca54;
+}
+
+#loader_center img {
+    display: block;
+    width: min(84vw, 38rem, 145vh);
+    height: auto;
+    margin: 0 auto 1rem;
+}
+
+#loader_center [role="status"] {
+    margin-top: 2rem;
+    color: #c0c8d0;
+}
+
 #overlay {
     display: none;
     position: fixed;

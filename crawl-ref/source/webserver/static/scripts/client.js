@@ -23,7 +23,6 @@ function (exports, $, key_conversion, chat, comm) {
     var current_hash;
     var exit_reason, exit_message, exit_dump;
     var normal_exit = ["saved", "cancel", "quit", "won", "bailed out", "dead"];
-    next_loading_img = 0;
 
     var send_message = comm.send_message;
 
@@ -149,7 +148,8 @@ function (exports, $, key_conversion, chat, comm) {
 
     function show_prompt(title, footer)
     {
-        $("#loader_text").hide();
+        $("#loader_center").hide();
+        $("#prompt .delveglass").toggle(!in_game());
         $("#prompt_title").html(title);
         $("#prompt_footer").html(footer);
         $("#prompt .login_placeholder").append($("#login"));
@@ -164,7 +164,7 @@ function (exports, $, key_conversion, chat, comm) {
         $("#prompt").hide();
         $("#lobby .login_placeholder").append($("#login"));
         $("#login .extra_links").show();
-        $("#loader_text").show();
+        $("#loader_center").show();
     }
 
     var layers = ["crt", "normal", "lobby", "loader"]
@@ -1051,34 +1051,15 @@ function (exports, $, key_conversion, chat, comm) {
         });
     }
 
-    function select_next_loading_img()
-    {
-        var imgs = $("#loader img");
-        next_loading_img = Math.floor(Math.random() * imgs.length);
-        // remove the lazy loading attribute, causing the image to load.
-        // (N.b. I didn't find standards-level documentation indicating that
-        // this must do anything, but it does have the desired behavior on
-        // firefox/chrome at the time of testing.)
-        // This never bothers to add back the lazy loading attribute, under
-        // the assumption that all images will be cached.
-        if ($(imgs[next_loading_img]).attr("loading"))
-            $(imgs[next_loading_img]).removeAttr("loading");
-    }
-
     function show_loading_screen()
     {
-        if (current_layer == "loader")
-            return;
-        var imgs = $("#loader img");
-        next_loading_img = Math.min(imgs.length - 1, next_loading_img); // sanity check
-        imgs.hide();
-        $(imgs[next_loading_img]).show();
-        set_layer("loader");
+        if (current_layer != "loader")
+            set_layer("loader");
     }
 
     function cleanup()
     {
-        document.title = "WebTiles - Dungeon Crawl Stone Soup";
+        document.title = "Delve Crawl · Dungeon Crawl Stone Soup 0.34.1";
 
         hide_dialog();
 
@@ -1113,8 +1094,6 @@ function (exports, $, key_conversion, chat, comm) {
         exit_reason = null;
         exit_message = null;
         exit_dump = null;
-        if (current_user)
-            select_next_loading_img();
 
         if ( $("#reset_pw").length )
         {
@@ -1183,7 +1162,7 @@ function (exports, $, key_conversion, chat, comm) {
         var username_entry = $(make_watch_link(data));
         username_entry.text(data.username);
         set("username", username_entry);
-        set("game_id", data.game_id);
+        entry.find(".game_id").text(data.game_name || data.game_id);
         set("xl", data.xl);
         set("char", data.char);
         set("place", data.place);
@@ -1463,7 +1442,7 @@ function (exports, $, key_conversion, chat, comm) {
         inhibit_messages();
         show_loading_screen();
         delete window.game_loading;
-        $("#game").html(data.content);
+        $("#game").attr("data-mode", data.game_name || "").html(data.content);
         if (data.content.indexOf("game_loading") === -1)
         {
             // old version, uninhibit can happen too early

@@ -1,0 +1,29 @@
+services:
+  webtiles:
+    image: delvecrawl:0.34.1
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8034:8080"
+    volumes:
+      - ./config.yml:/game/source/webserver/config.yml:ro
+      - /var/lib/delvecrawl:/data
+    ulimits:
+      nofile: 8192
+    pids_limit: 512
+    mem_limit: 8g
+    cpus: 6
+    stop_grace_period: 60s
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "4"

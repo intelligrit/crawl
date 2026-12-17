@@ -75,6 +75,12 @@ Hints Mode for Dungeon Crawl
 Dungeon Sprint
   Start one of several single-map challenge mode games of Crawl.
 
+Onward
+  If you die with at least 2 points, you can spend half your current score
+  to return where you fell with full health and magic. Your remaining score
+  rounds down. You earn new points at the normal rate. Onward games have
+  separate saves and high scores.
+
 Instructions
   View the instructional help text you are currently reading.
 

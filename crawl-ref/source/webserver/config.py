@@ -97,7 +97,7 @@ ssl_port = 8443
 # sometimes useful for debugging:
 # logging.getLogger('asyncio').setLevel(logging.DEBUG)
 
-password_db = "./webserver/passwd.db3"
+password_db = "/data/passwd.db3"
 # Uncomment and change if you want this db somewhere separate from the
 # password_db location.
 #settings_db = "./webserver/user_settings.db3"
@@ -109,7 +109,7 @@ template_path = "./webserver/templates/"
 # server_socket_path = None # None: Uses global temp dir
 
 # Server name, so far only used in the ttyrec metadata
-server_id = ""
+server_id = "delvecrawl"
 
 # Disable caching of game data files
 game_data_no_cache = True
@@ -246,7 +246,7 @@ dgl_status_file = "./rcs/status"
 # Extra paths to tail for milestone updates. This is a legacy setting, you
 # should use `milestone_path` or `dir_path` for each game in the games dict.
 # (This setting can be a string or list of strings.)
-# milestone_file = ["./milestones"]
+# milestone_file = None
 
 # status_file_update_rate = 30
 # lobby_update_rate = 2
@@ -292,7 +292,7 @@ init_player_program = "./util/webtiles-init-player.sh"
 # introduces a security risk. An attacker could inject a false address into the
 # X-Real-IP header. Do not enable this option if the webtiles server is
 # directly exposed to users.
-# http_xheaders = None
+http_xheaders = True
 
 # kill_timeout = 10 # Seconds until crawl is killed after HUP is sent
 
@@ -369,7 +369,7 @@ init_player_program = "./util/webtiles-init-player.sh"
 # For example: "http://crawl.akrasiac.org/"
 # This is required for for password reset, as it will be the base URL for
 # recovery URLs. Use "http://localhost:8080/" for testing.
-lobby_url = None
+lobby_url = "https://delvecrawl.com/"
 
 # Proper SMTP settings are required for password reset to function properly.
 # if smtp_host is anything other than `localhost`, you may need to adjust the

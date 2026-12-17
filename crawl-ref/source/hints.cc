@@ -170,6 +170,9 @@ static void _fill_newgame_choice_for_hints(newgame_def& choice, hints_types type
 // Hints mode selection screen and choice.
 void pick_hints(newgame_def& choice)
 {
+#ifdef USE_TILE_WEB
+    tiles_crt_popup show_as_popup;
+#endif
     string prompt = "<white>Welcome!</white>"
         "\n\n"
         "<cyan>You can be:</cyan>";

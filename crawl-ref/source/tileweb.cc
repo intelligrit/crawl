@@ -1120,6 +1120,11 @@ player_info::player_info()
  */
 void TilesFramework::_send_player(bool force_full)
 {
+    // Arena has no player on the map. Computing player stats would query
+    // terrain at its deliberately off-map position.
+    if (crawl_state.game_is_arena())
+        return;
+
     player_info& c = m_current_player_info;
     const bool spectator = force_full;
     if (!c._state_ever_synced)
