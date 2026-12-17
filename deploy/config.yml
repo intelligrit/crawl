@@ -1,0 +1,11 @@
+# Use independent password salts and SHA-512 crypt for new accounts.
+crypt_algorithm: "6"
+max_passwd_length: 128
+milestone_file:
+  - /data/milestones
+  - /data/milestones-onward
+  - /data/milestones-seeded
+  - /data/milestones-descent
+  - /data/milestones-sprint
+  - /data/milestones-hints
+  - /data/milestones-tutorial

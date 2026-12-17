@@ -611,7 +611,8 @@ class CrawlProcessHandlerBase(object):
         loader = DynamicTemplateLoader.get(templ_path)
         templ = loader.load("game.html")
         game_html = to_unicode(templ.generate(version = v))
-        watcher.send_message("game_client", version = v, content = game_html)
+        watcher.send_message("game_client", version=v, content=game_html,
+                             game_name=self.game_params.templated("name", username=self.username))
 
     def stop(self, delay=False):
         if delay:
@@ -701,6 +702,7 @@ class CrawlProcessHandlerBase(object):
             "spectator_count": self.watcher_count(),
             "idle_time": (self.idle_time() if self.is_idle() else 0),
             "game_id": self.game_params.id,
+            "game_name": self.game_params.templated("name", username=self.username),
             }
         for key in CrawlProcessHandlerBase.interesting_info:
             if key in self.where:

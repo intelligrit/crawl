@@ -1,0 +1,11 @@
+delvecrawl.com {
+	@foreign {
+		path /socket
+		header Origin *
+		not header Origin https://delvecrawl.com
+	}
+	respond @foreign 403
+	reverse_proxy 127.0.0.1:8034 {
+		header_up X-Real-IP {remote_host}
+	}
+}

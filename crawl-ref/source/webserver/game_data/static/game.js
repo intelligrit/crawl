@@ -340,7 +340,8 @@ function ($, exports, comm, client, key_conversion, dungeon_renderer, display,
     function handle_version(data)
     {
         game_version = data;
-        document.title = data.text;
+        var mode = $("#game").attr("data-mode");
+        document.title = mode ? mode + " · " + data.text : data.text;
     }
 
     function glyph_mode_font_init()
