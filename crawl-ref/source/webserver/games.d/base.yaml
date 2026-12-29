@@ -1,3 +1,5 @@
+# Each release keeps its own saves and scores, so neither converts the
+# other's games. 0.34.1 stays at /data, where its games have always been.
 templates:
   - id: default
     version: "0.35.0"
@@ -6,33 +8,86 @@ templates:
     macro_path: ./rcs/
     morgue_path: ./rcs/%n
     socket_path: ./rcs
-    dir_path: /data
+    dir_path: /data/0.35
     inprogress_path: ./rcs/running
     ttyrec_path: ./rcs/ttyrecs/%n
     client_path: ./webserver/game_data/
     show_save_info: true
     allowed_with_hold: true
+  - id: previous
+    version: "0.34.1"
+    cwd: /game34/source
+    crawl_binary: /game34/source/crawl
+    rcfile_path: ./rcs/
+    macro_path: ./rcs/
+    morgue_path: ./rcs/%n
+    socket_path: ./rcs
+    dir_path: /data
+    inprogress_path: ./rcs/running
+    ttyrec_path: ./rcs/ttyrecs/%n
+    client_path: /game34/source/webserver/game_data/
+    show_save_info: true
+    allowed_with_hold: true
 games:
   - id: dcss-web-035
+    template: default
     name: Dungeon Crawl %v
   - id: onward-web-035
-    name: Onward
+    template: default
+    name: Onward %v
     options: [-onward]
   - id: seeded-web-035
-    name: Seeded
+    template: default
+    name: Seeded %v
     options: [-seed]
   - id: sprint-web-035
-    name: Sprint
+    template: default
+    name: Sprint %v
     options: [-sprint]
   - id: descent-web-035
-    name: Descent
+    template: default
+    name: Descent %v
     options: [-descent]
   - id: hints-web-035
-    name: Hints
+    template: default
+    name: Hints %v
     options: [-hints]
   - id: tut-web-035
-    name: Tutorial
+    template: default
+    name: Tutorial %v
     options: [-tutorial]
   - id: arena-web-035
-    name: Arena
+    template: default
+    name: Arena %v
+    options: [-arena]
+  - id: dcss-web-034
+    template: previous
+    name: Dungeon Crawl %v
+  - id: onward-web-034
+    template: previous
+    name: Onward %v
+    options: [-onward]
+  - id: seeded-web-034
+    template: previous
+    name: Seeded %v
+    options: [-seed]
+  - id: sprint-web-034
+    template: previous
+    name: Sprint %v
+    options: [-sprint]
+  - id: descent-web-034
+    template: previous
+    name: Descent %v
+    options: [-descent]
+  - id: hints-web-034
+    template: previous
+    name: Hints %v
+    options: [-hints]
+  - id: tut-web-034
+    template: previous
+    name: Tutorial %v
+    options: [-tutorial]
+  - id: arena-web-034
+    template: previous
+    name: Arena %v
     options: [-arena]

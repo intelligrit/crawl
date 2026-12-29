@@ -1,3 +1,7 @@
+# 0.34.1 is still served beside 0.35. Build it first, from the
+# delvecrawl-0.34.1 branch, with this same command.
+FROM delvecrawl:0.34.1 AS previous
+
 FROM python:3.11 AS runtime
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 HOME=/data TERM=xterm-256color
 RUN apt-get update && apt-get install -y --no-install-recommends liblua5.4-0 libpcre3 && \
@@ -20,6 +24,7 @@ COPY --from=build /game/source/webserver ./webserver
 COPY --from=build /game/source/util/webtiles-init-player.sh ./util/
 COPY --from=build /game/docs /game/docs
 COPY --from=build /game/settings /game/settings
+COPY --from=previous /game /game34
 COPY deploy/start.sh /game/start.sh
 RUN ln -s /data/rcs rcs && chmod +x /game/start.sh util/webtiles-init-player.sh
 USER 3401:3401
