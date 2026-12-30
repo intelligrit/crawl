@@ -1,0 +1,12 @@
+# Use independent password salts and SHA-512 crypt for new accounts.
+crypt_algorithm: "6"
+max_passwd_length: 128
+milestone_file:
+  - /data/0.35/milestones
+  - /data/0.35/milestones-onward
+  - /data/0.35/milestones-seeded
+  - /data/0.35/milestones-descent
+  - /data/0.35/milestones-sprint
+  - /data/0.35/milestones-hints
+  - /data/0.35/milestones-tutorial
+lobby_url: "https://lively-tree-573.fly.dev/"

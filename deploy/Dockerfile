@@ -2,7 +2,7 @@
 # delvecrawl-0.34.1 branch, with this same command.
 FROM delvecrawl:0.34.1 AS previous
 
-FROM python:3.11 AS runtime
+FROM python:3.11-bookworm AS runtime
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 HOME=/data TERM=xterm-256color
 RUN apt-get update && apt-get install -y --no-install-recommends liblua5.4-0 libpcre3 && \
     pip install --no-cache-dir 'PyYAML>=6.0.2,<7' 'tornado>=6.5.2,<7'

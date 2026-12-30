@@ -1,0 +1,46 @@
+templates:
+  - id: default
+    version: "0.35.0"
+    crawl_binary: ./crawl
+    rcfile_path: ./rcs/
+    macro_path: ./rcs/
+    morgue_path: ./rcs/%n
+    socket_path: ./rcs
+    dir_path: /data/0.35
+    inprogress_path: ./rcs/running
+    ttyrec_path: ./rcs/ttyrecs/%n
+    client_path: ./webserver/game_data/
+    show_save_info: true
+    allowed_with_hold: true
+games:
+  - id: dcss-web-035
+    template: default
+    name: Dungeon Crawl %v
+  - id: onward-web-035
+    template: default
+    name: Onward %v
+    options: [-onward]
+  - id: seeded-web-035
+    template: default
+    name: Seeded %v
+    options: [-seed]
+  - id: sprint-web-035
+    template: default
+    name: Sprint %v
+    options: [-sprint]
+  - id: descent-web-035
+    template: default
+    name: Descent %v
+    options: [-descent]
+  - id: hints-web-035
+    template: default
+    name: Hints %v
+    options: [-hints]
+  - id: tut-web-035
+    template: default
+    name: Tutorial %v
+    options: [-tutorial]
+  - id: arena-web-035
+    template: default
+    name: Arena %v
+    options: [-arena]
