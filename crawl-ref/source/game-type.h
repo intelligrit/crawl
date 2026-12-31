@@ -1,3 +1,4 @@
+// Changed by Intelligrit for Dungeon Crawl 508, December 2026. See dc508/README.md.
 #pragma once
 
 // removing from or reordering this enum will break the save browser, not

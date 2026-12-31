@@ -1,3 +1,4 @@
+// Changed by Intelligrit for Dungeon Crawl 508, December 2026. See dc508/README.md.
 /**
  * @file
  * @brief Collection of startup related functions and objects

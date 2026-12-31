@@ -1,3 +1,4 @@
+// Changed by Intelligrit for Dungeon Crawl 508, December 2026. See dc508/README.md.
 define(["exports", "jquery", "key_conversion", "chat", "comm",
         "contrib/jquery.cookie", "contrib/jquery.tablesorter",
         "contrib/jquery.waitforimages", "contrib/inflate"],

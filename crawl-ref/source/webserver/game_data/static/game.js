@@ -1,3 +1,4 @@
+// Changed by Intelligrit for Dungeon Crawl 508, December 2026. See dc508/README.md.
 define(["jquery", "exports", "comm", "client", "key_conversion", "./dungeon_renderer",
         "./display", "./minimap", "./enums", "./messages", "./options",
         "./mouse_control", "./text", "./menu", "./action_panel",  "./player",

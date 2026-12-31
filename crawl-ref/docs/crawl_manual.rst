@@ -1,3 +1,5 @@
+.. Changed by Intelligrit for Dungeon Crawl 508, December 2026. See dc508/README.md.
+
 ++++++++++++++++++++++++++++++++++++++++
 Dungeon Crawl Stone Soup manual
 ++++++++++++++++++++++++++++++++++++++++
