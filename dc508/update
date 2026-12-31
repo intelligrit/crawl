@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Puts our commits on another official Crawl release, builds it and tests it.
+# Usage: dc508/update VERSION [FOLDER]     (see README.md)
+set -euo pipefail
+new=${1:?which official release, such as 0.36.0}
+here=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+work=${2:-$(mktemp -d)/crawl-$new}
+official=https://github.com/crawl/crawl.git
+from=$(git -C "$here" branch --format='%(refname:short)' --list 'dc508-*' | sort -V | tail -1)
+base=${from#dc508-}
+
+git -C "$here" fetch -q "$official" "refs/tags/$new:refs/tags/$new"
+git clone -q --shared --branch "$from" "$here" "$work"
+cd "$work"
+git fetch -q --tags origin
+git switch -q -c "dc508-$new" "$new"
+echo "moving our commits from $base to $new in $work"
+if ! git cherry-pick "$base..origin/$from" >/dev/null 2>&1; then
+    echo "clash in: $(git log -1 --format=%s CHERRY_PICK_HEAD)"
+    git diff --name-only --diff-filter=U
+    echo "fix these there, then: git cherry-pick --continue"
+    exit 1
+fi
+
+git submodule --quiet update --init --depth 1 2>/dev/null || git submodule --quiet update --init
+cd crawl-ref/source
+python=${PYTHON:-$here/crawl-ref/source/webserver/venv/bin/python}
+jobs=$(getconf _NPROCESSORS_ONLN)
+export PATH="$(dirname "$python"):$PATH"
+make -j"$jobs" WEBTILES=y USE_DGAMELAUNCH=y crawl >build.log 2>&1 || { tail -20 build.log; exit 1; }
+./crawl -gametypes-json | grep -q '"onward":"-onward"'
+"$python" -m unittest discover -s ../../dc508
+(cd webserver && "$python" -m pytest -q webtiles)
+make -j"$jobs" catch2-tests >tests.log 2>&1 || { tail -30 tests.log; exit 1; }
+grep 'tests passed' tests.log
+echo "ready: git -C '$here' fetch '$work' dc508-$new:dc508-$new"
