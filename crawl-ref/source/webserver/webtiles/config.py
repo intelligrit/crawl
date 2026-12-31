@@ -83,6 +83,7 @@ defaults = {
     'crypt_algorithm': "broken", # should this be the default??
     'crypt_salt_length': 16,
     'login_token_lifetime': 7, # Days; set to <= 0 to disable
+    'login_token_file': None, # Keeps logins across a restart
     'recovery_token_lifetime': 12, # hours
     'daemon': False,
     'development_mode': False,

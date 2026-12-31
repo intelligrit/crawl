@@ -79,6 +79,38 @@ class Test_log_in_as_user:
         assert login_tokens == auth.login_tokens
 
 
+class Test_login_token_file:
+
+    def test_login_survives_a_restart(self, tmp_path):
+        path = tmp_path / 'tokens.json'
+        auth.config.set('login_token_file', str(path))
+        auth.config.set('login_token_lifetime', 7)
+        try:
+            auth.login_tokens = {}
+            cookie = auth.log_in_as_user(mock.Mock(), 'user')
+            used = auth.log_in_as_user(mock.Mock(), 'user')
+            auth.forget_login_cookie(used)
+            auth.login_tokens = {}
+
+            auth.load_login_tokens()
+
+            assert auth.check_login_cookie(cookie) == ('user', True)
+            assert auth.check_login_cookie(used) == ('user', False)
+            assert cookie.split('%20')[1] not in path.read_text()
+            assert path.stat().st_mode & 0o777 == 0o600
+        finally:
+            auth.config.set('login_token_file', None)
+
+    def test_a_damaged_file_does_not_stop_the_server(self, tmp_path):
+        path = tmp_path / 'tokens.json'
+        path.write_text('{')
+        auth.config.set('login_token_file', str(path))
+        try:
+            auth.load_login_tokens()
+        finally:
+            auth.config.set('login_token_file', None)
+
+
 class Test__parse_login_cookie:
 
     @pytest.mark.parametrize("cookie", [

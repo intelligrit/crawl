@@ -743,6 +743,7 @@ async def async_run_server(nonsecure_sockets, secure_sockets):
     # XX possibly some of this should move into async_run
     if dgl_mode:
         ws_handler.status_file_timeout() # note: tornado coroutine
+        auth.load_login_tokens()
         auth.purge_login_tokens_timeout()
         ws_handler.start_reading_milestones()
 

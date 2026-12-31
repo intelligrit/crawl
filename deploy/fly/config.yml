@@ -1,6 +1,8 @@
 # Use independent password salts and SHA-512 crypt for new accounts.
 crypt_algorithm: "6"
 max_passwd_length: 128
+login_token_file: /data/login_tokens.json
+login_token_lifetime: 60 # Days
 milestone_file:
   - /data/0.35/milestones
   - /data/0.35/milestones-onward

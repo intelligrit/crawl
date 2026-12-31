@@ -399,6 +399,7 @@ smtp_from_addr = "noreply@crawl.example.org" # The address from which automated
 # crypt_salt_length = 16
 
 # login_token_lifetime = 7 # Days
+# login_token_file = "./webserver/login_tokens.json" # Keep logins across a restart
 
 uid = None  # If this is not None, the server will setuid to that (numeric) id
 gid = None  # after binding its sockets.
