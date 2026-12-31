@@ -54,6 +54,7 @@
 #include "mutation.h"
 #include "nearby-danger.h"
 #include "notes.h"
+#include "onward.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
@@ -1666,6 +1667,8 @@ void player_die(kill_method_type death_type, mid_t source, int dam,
     take_note(Note(NOTE_DEATH, you.hp, you.hp_max,
                     se.death_description(scorefile_entry::DDV_NORMAL).c_str()),
               true);
+    if (_is_real_death(death_type))
+        onward_offer_continue(se);
     if (you.lives && _is_real_death(death_type))
     {
         mark_milestone("death", lowercase_first(se.long_kill_message()).c_str());

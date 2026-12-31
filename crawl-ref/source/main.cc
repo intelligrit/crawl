@@ -104,6 +104,7 @@
 #include "movement.h"
 #include "nearby-danger.h"
 #include "notes.h"
+#include "onward.h"
 #include "options.h"
 #include "output.h"
 #include "player.h"
@@ -529,6 +530,7 @@ static void _show_commandline_options_help()
     puts("  -save-version <name>  Save file version for the given player");
     puts("  -sprint               select Sprint");
     puts("  -sprint-map <name>    preselect a Sprint map");
+    puts("  -onward               select Onward (continue after death for half your score)");
     puts("  -tutorial             select the Tutorial");
 #ifdef WIZARD
     puts("  -wizard               allow access to wizard mode");
@@ -1101,7 +1103,8 @@ static void _input()
     if (you.pending_revival)
     {
         revive();
-        bring_to_safety();
+        if (!onward_stays_put())
+            bring_to_safety();
         redraw_screen();
         update_screen();
     }

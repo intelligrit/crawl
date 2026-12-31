@@ -62,6 +62,7 @@
 #include "mutation.h"
 #include "nearby-danger.h"
 #include "notes.h"
+#include "onward.h"
 #include "output.h"
 #include "player-equip.h"
 #include "player-notices.h"
@@ -3028,7 +3029,7 @@ bool will_gain_life(int lev)
     if (lev < you.attribute[ATTR_LIFE_GAINED] - 2)
         return false;
 
-    return you.lives - 1 + you.deaths < (lev - 1) / 3;
+    return you.lives - 1 + you.deaths - onward_continues() < (lev - 1) / 3;
 }
 
 static bool _felid_extra_life()

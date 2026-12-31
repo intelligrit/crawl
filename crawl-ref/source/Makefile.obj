@@ -178,6 +178,7 @@ ng-restr.o \
 ng-setup.o \
 ng-wanderer.o \
 notes.o \
+onward.o \
 orb.o \
 ouch.o \
 outer-menu.o \
@@ -316,6 +317,7 @@ catch2-tests/test_files.o \
 catch2-tests/test_items.o \
 catch2-tests/test_mon-util.o \
 catch2-tests/test_ng-init-branches.o \
+catch2-tests/test_onward.o \
 catch2-tests/test_player.o \
 catch2-tests/test_player_fixture.o \
 catch2-tests/test_randbook.o \

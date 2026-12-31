@@ -20,6 +20,7 @@
 #include "menu.h"
 #include "message.h"
 #include "monster.h"
+#include "onward.h"
 #include "player.h"
 #include "religion.h"
 #include "showsymb.h"
@@ -550,11 +551,15 @@ bool game_state::player_is_dead() const
 
 bool game_state::game_has_random_floors() const
 {
+    if (game_is_onward())
+        return true;
     return game_is_normal() || game_is_hints() || game_is_descent();
 }
 
 bool game_state::game_saves_prefs() const
 {
+    if (game_is_onward())
+        return true;
     return game_is_normal() || game_is_hints() || game_is_descent();
 }
 
@@ -630,6 +635,8 @@ string game_state::game_type_name_for(game_type _type)
         return "Dungeon Sprint";
     case GAME_TYPE_DESCENT:
         return "Dungeon Descent";
+    case GAME_TYPE_ONWARD:
+        return "Onward";
     case NUM_GAME_TYPE:
         return "Unknown";
     }
@@ -659,6 +666,8 @@ string game_state::game_savedir_path() const
         return "sprint/";
     case GAME_TYPE_DESCENT:
         return "descent/";
+    case GAME_TYPE_ONWARD:
+        return "onward/";
     default:
         return "";
     }
@@ -673,6 +682,7 @@ string game_state::game_type_qualifier() const
     case GAME_TYPE_HINTS:
     case GAME_TYPE_TUTORIAL:
     case GAME_TYPE_DESCENT:
+    case GAME_TYPE_ONWARD:
         return "-" + gametype_to_str(type);
     default:
         return "";

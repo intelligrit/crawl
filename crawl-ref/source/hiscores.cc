@@ -44,6 +44,7 @@
 #include "menu.h"
 #include "misc.h"
 #include "mon-util.h"
+#include "onward.h"
 #include "options.h"
 #include "ouch.h"
 #include "place.h"
@@ -773,6 +774,7 @@ void scorefile_entry::init_from(const scorefile_entry &se)
     penance            = se.penance;
     wiz_mode           = se.wiz_mode;
     explore_mode       = se.explore_mode;
+    onward_continues   = se.onward_continues;
     birth_time         = se.birth_time;
     death_time         = se.death_time;
     real_time          = se.real_time;
@@ -1087,6 +1089,7 @@ void scorefile_entry::init_with_fields()
     penance      = fields->int_field("pen");
     wiz_mode     = fields->int_field("wiz");
     explore_mode = fields->int_field("explore");
+    onward_continues = fields->int_field("onward");
 
     birth_time = _parse_time(fields->str_field("start"));
     death_time = _parse_time(fields->str_field("end"));
@@ -1184,6 +1187,7 @@ void scorefile_entry::set_base_xlog_fields() const
         fields->add_field("wiz", "%d", wiz_mode);
     if (explore_mode)
         fields->add_field("explore", "%d", explore_mode);
+    onward_add_field(*fields, onward_continues);
 
     fields->add_field("start", "%s", make_date_string(birth_time).c_str());
     fields->add_field("dur",   "%d", (int)real_time);
@@ -1559,6 +1563,7 @@ void scorefile_entry::reset()
     penance              = -1;
     wiz_mode             = 0;
     explore_mode         = 0;
+    onward_continues     = 0;
     birth_time           = 0;
     death_time           = 0;
     real_time            = -1;
@@ -1708,6 +1713,7 @@ void scorefile_entry::init(time_t dt)
     else
         ASSERT(crawl_state.game_is_sprint());
         // only sprint should use custom scores
+    onward_continues = onward_adjust_score(points);
 
     race = you.species;
     job  = you.char_class;
@@ -2033,7 +2039,7 @@ scorefile_entry::character_description(death_desc_verbosity verbosity) const
     bool single  = verbosity == DDV_TERSE || verbosity == DDV_ONELINE;
 
     if (single)
-        return single_cdesc();
+        return onward_describe(single_cdesc(), onward_continues, death_type);
 
     bool verbose = verbosity == DDV_VERBOSE;
 
@@ -2053,6 +2059,8 @@ scorefile_entry::character_description(death_desc_verbosity verbosity) const
                   _species_name(race).c_str(),
                   _job_name(job), lvl);
     }
+
+    desc = onward_describe(desc, onward_continues, death_type);
 
     if (final_max_max_hp > 0)  // as the other two may be negative
     {

@@ -439,6 +439,9 @@ static const vector<game_modes_menu_item> entries =
         "than the tutorial."},
     {GAME_TYPE_DESCENT, "Dungeon Descent",
         "Mode with a branching, one-way path through the Dungeon." },
+    {GAME_TYPE_ONWARD, "Onward",
+        "A normal game where death offers a way back, at the cost of half "
+        "your score each time." },
     {GAME_TYPE_SPRINT, "Dungeon Sprint",
         "Hard, fixed single level game mode." },
     {GAME_TYPE_INSTRUCTIONS, "Instructions", "Help menu." },
@@ -746,6 +749,7 @@ private:
         {
         case GAME_TYPE_NORMAL:
         case GAME_TYPE_DESCENT:
+        case GAME_TYPE_ONWARD:
         case GAME_TYPE_CUSTOM_SEED:
         case GAME_TYPE_TUTORIAL:
         case GAME_TYPE_SPRINT:
@@ -927,6 +931,7 @@ void UIStartupMenu::menu_item_activated(int id)
     {
     case GAME_TYPE_NORMAL:
     case GAME_TYPE_DESCENT:
+    case GAME_TYPE_ONWARD:
     case GAME_TYPE_CUSTOM_SEED:
     case GAME_TYPE_TUTORIAL:
     case GAME_TYPE_SPRINT:
