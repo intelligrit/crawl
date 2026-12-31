@@ -4863,6 +4863,7 @@ enum commandline_option_type
     CLO_EDIT_BONES,
     CLO_DESCENT,
     CLO_ONWARD,
+    CLO_HINTS,
 #if defined(UNIX) || defined(USE_TILE_LOCAL)
     CLO_HEADLESS,
 #endif
@@ -4920,6 +4921,7 @@ static const char *cmd_ops[] =
     "lua-max-memory", "playable-json", "branches-json", "save-json",
     "gametypes-json", "bones", "descent",
     "onward",
+    "hints",
 #if defined(UNIX) || defined(USE_TILE_LOCAL)
     "headless",
 #endif
@@ -5657,7 +5659,8 @@ static string _gametype_to_clo(game_type g)
         return cmd_ops[CLO_DESCENT];
     case GAME_TYPE_ONWARD:
         return cmd_ops[CLO_ONWARD];
-    case GAME_TYPE_HINTS: // no CLO?
+    case GAME_TYPE_HINTS:
+        return cmd_ops[CLO_HINTS];
     case GAME_TYPE_NORMAL:
     default:
         return "";
@@ -6205,6 +6208,11 @@ bool parse_args(int argc, char **argv, bool rc_only)
         case CLO_ONWARD:
             if (!rc_only)
                 Options.game.type = GAME_TYPE_ONWARD;
+            break;
+
+        case CLO_HINTS:
+            if (!rc_only)
+                Options.game.type = GAME_TYPE_HINTS;
             break;
 
         case CLO_SPRINT_MAP:

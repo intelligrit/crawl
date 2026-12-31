@@ -530,6 +530,7 @@ static void _show_commandline_options_help()
     puts("  -save-version <name>  Save file version for the given player");
     puts("  -sprint               select Sprint");
     puts("  -sprint-map <name>    preselect a Sprint map");
+    puts("  -hints                select Hints Mode");
     puts("  -onward               select Onward (continue after death for half your score)");
     puts("  -tutorial             select the Tutorial");
 #ifdef WIZARD

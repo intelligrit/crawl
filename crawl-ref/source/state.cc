@@ -621,10 +621,11 @@ string game_state::game_type_name_for(game_type _type)
     {
     case GAME_TYPE_UNSPECIFIED:
     case GAME_TYPE_NORMAL:
-    case GAME_TYPE_HINTS:
     default:
         // No explicit game type name for default game.
         return "";
+    case GAME_TYPE_HINTS:
+        return "Hints";
     case GAME_TYPE_CUSTOM_SEED:
         return "Seeded";
     case GAME_TYPE_TUTORIAL:
@@ -662,6 +663,12 @@ string game_state::game_savedir_path() const
         return ""; // a game from the future...
     switch (type)
     {
+    case GAME_TYPE_CUSTOM_SEED:
+        return "seeded/";
+    case GAME_TYPE_TUTORIAL:
+        return "tutorial/";
+    case GAME_TYPE_HINTS:
+        return "hints/";
     case GAME_TYPE_SPRINT:
         return "sprint/";
     case GAME_TYPE_DESCENT:

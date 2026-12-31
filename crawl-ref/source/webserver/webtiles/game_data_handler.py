@@ -29,8 +29,9 @@ class GameDataHandler(tornado.web.StaticFileHandler):
         version, url_path = url_path.split("/", 1)
         if version not in GameDataHandler._client_paths:
             raise tornado.web.HTTPError(404)
-        return super(GameDataHandler, self).parse_url_path(
-                        GameDataHandler._client_paths[version] + "/" + url_path)
+        # Let Tornado enforce the static file boundary for this game version.
+        self.root = GameDataHandler._client_paths[version]
+        return super(GameDataHandler, self).parse_url_path(url_path)
 
     def set_extra_headers(self, path):
         if config.get('game_data_no_cache'):
