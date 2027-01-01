@@ -19,6 +19,7 @@ branch.o \
 branch-data-json.o \
 bloodspatter.o \
 chardump.o \
+checkpoint.o \
 cio.o \
 cloud.o \
 clua.o \

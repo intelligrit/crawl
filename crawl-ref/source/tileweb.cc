@@ -19,6 +19,7 @@
 
 #include "artefact.h"
 #include "branch.h"
+#include "checkpoint.h"
 #include "command.h"
 #include "coord.h"
 #include "database.h"
@@ -624,6 +625,8 @@ wint_t TilesFramework::_handle_control_message(sockaddr_un addr, string data)
         // (possibly just as a string, like the lua API for this)
         process_command(CMD_GAME_MENU);
     }
+    else if (msgtype == "checkpoint")
+        checkpoint_asked();
     else if (msgtype == "text_input")
     {
         JsonWrapper text = json_find_member(obj.node, "text");

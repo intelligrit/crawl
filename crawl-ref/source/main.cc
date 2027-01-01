@@ -40,6 +40,7 @@
 #include "beam.h"
 #include "branch.h"
 #include "chardump.h"
+#include "checkpoint.h"
 #include "cio.h"
 #include "cloud.h"
 #include "clua.h"
@@ -1275,6 +1276,9 @@ static void _input()
         // Flush messages and display message window.
         msgwin_new_cmd();
 
+#ifdef USE_TILE_WEB
+        checkpoint_at_prompt();
+#endif
         crawl_state.waiting_for_command = true;
         c_input_reset(true);
 
@@ -1286,6 +1290,9 @@ static void _input()
         if (crawl_state.seen_hups)
             save_game(true, "Game saved, see you later!");
 
+#ifdef USE_TILE_WEB
+        checkpoint_before(cmd);
+#endif
         crawl_state.waiting_for_command = false;
 
         if (!crawl_state.is_replaying_keys())

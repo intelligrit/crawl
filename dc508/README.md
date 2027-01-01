@@ -11,6 +11,9 @@ top. `git log VERSION..dc508-VERSION` lists them:
 - **Onward:** a mode where you can pay half your score to carry on after death.
   All of it is in `crawl-ref/source/onward.cc`.
 - **Every mode on the web:** fixes needed to play each mode from a web server.
+- **Saving on request:** the server can ask for a save, without closing the
+  game, before it freezes an idle one. All of it is in
+  `crawl-ref/source/checkpoint.cc`.
 - **Branding:** temporary, for our test servers.
 - **Adapter:** `dc508/webserver.py` starts Crawl's web server and adds saved
   sign-ins and a note of the app each game was opened with.
